@@ -1,0 +1,118 @@
+mode: rule
+
+dns:
+  enable: true
+  listen: 127.0.0.1:1053
+  ipv6: false
+  enhanced-mode: fake-ip
+  fake-ip-range: 198.18.0.1/16
+  respect-rules: true
+  default-nameserver:
+    - 223.5.5.5
+    - 119.29.29.29
+  proxy-server-nameserver:
+    - 223.5.5.5
+    - 119.29.29.29
+  nameserver:
+    - 223.5.5.5
+    - 119.29.29.29
+  fallback:
+    - 1.1.1.1
+    - 8.8.8.8
+  fallback-filter:
+    geoip: true
+    geoip-code: CN
+    ipcidr:
+      - 240.0.0.0/4
+  fake-ip-filter:
+    - localhost
+    - "+.local"
+    - "+.lan"
+    - "*.local"
+  nameserver-policy:
+    "+.openai.com":
+      - 1.1.1.1
+      - 8.8.8.8
+    "+.anthropic.com":
+      - 1.1.1.1
+      - 8.8.8.8
+    "+.github.com":
+      - 223.5.5.5
+      - 119.29.29.29
+
+proxy-groups:
+  - name: SAIBO-HK
+    type: select
+    proxies:
+      - PROXY
+    include-all-proxies: true
+    filter: "(?i)(香港|HK|Hong Kong)"
+  - name: SAIBO-JP
+    type: select
+    proxies:
+      - PROXY
+    include-all-proxies: true
+    filter: "(?i)(日本|JP|Japan)"
+  - name: SAIBO-SG
+    type: select
+    proxies:
+      - PROXY
+    include-all-proxies: true
+    filter: "(?i)(新加坡|SG|Singapore)"
+  - name: SAIBO-US
+    type: select
+    proxies:
+      - PROXY
+    include-all-proxies: true
+    filter: "(?i)(美国|US|United States)"
+  - name: SAIBO-AI
+    type: select
+    proxies:
+      - SAIBO-SG
+      - SAIBO-JP
+      - SAIBO-US
+      - SAIBO-HK
+  - name: SAIBO-STREAM
+    type: select
+    proxies:
+      - SAIBO-HK
+      - SAIBO-JP
+      - SAIBO-SG
+      - SAIBO-US
+  - name: SAIBO-DEV
+    type: select
+    proxies:
+      - DIRECT
+      - SAIBO-HK
+      - SAIBO-SG
+
+rule-providers:
+  ai:
+    type: file
+    behavior: classical
+    format: yaml
+    path: ./rules/providers/ai.yaml
+  streaming:
+    type: file
+    behavior: classical
+    format: yaml
+    path: ./rules/providers/streaming.yaml
+  dev-direct:
+    type: file
+    behavior: classical
+    format: yaml
+    path: ./rules/providers/dev-direct.yaml
+
+rules:
+  - RULE-SET,dev-direct,DIRECT
+  - RULE-SET,ai,SAIBO-AI
+  - RULE-SET,streaming,SAIBO-STREAM
+  - DOMAIN,localhost,DIRECT
+  - DOMAIN-SUFFIX,local,DIRECT
+  - IP-CIDR,127.0.0.0/8,DIRECT,no-resolve
+  - IP-CIDR,10.0.0.0/8,DIRECT,no-resolve
+  - IP-CIDR,172.16.0.0/12,DIRECT,no-resolve
+  - IP-CIDR,192.168.0.0/16,DIRECT,no-resolve
+  - IP-CIDR,100.64.0.0/10,DIRECT,no-resolve
+  - GEOIP,CN,DIRECT
+  - MATCH,PROXY
